@@ -1,0 +1,176 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Header Files\Imgui">
+      <UniqueIdentifier>{65f278e6-e894-453a-9c65-c9d0e93b1035}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Imgui">
+      <UniqueIdentifier>{f9a959e5-91d7-4c19-8e41-2aebd4240afd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\glad">
+      <UniqueIdentifier>{95a2152b-8234-4231-8212-fc35b240bfbd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Opengl">
+      <UniqueIdentifier>{d78dd662-5f6d-42fa-a766-14c849418372}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Opengl">
+      <UniqueIdentifier>{360707ce-70ad-41fd-9957-437c7fe93d54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\stb">
+      <UniqueIdentifier>{e9f16901-c246-44e5-8311-5b8df94f5ff7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\glad">
+      <UniqueIdentifier>{ed6343db-3214-4300-8ce8-6a7d3be2e62f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\gdal">
+      <UniqueIdentifier>{98c66a61-c091-4169-8578-5fb071f3f4e7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\MapEdit">
+      <UniqueIdentifier>{18bfd6c5-788f-4272-9f99-7f6f33ddd5ff}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\MapEdit">
+      <UniqueIdentifier>{f1ced89c-9158-4e60-b41c-c104ad4f0748}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Utils">
+      <UniqueIdentifier>{aa6b1cc9-e619-402e-9a08-125cbfc0f9ba}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Utils">
+      <UniqueIdentifier>{b5b6c432-324c-40de-a839-32dd9a4b0d2e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\ImGuiFileDialog">
+      <UniqueIdentifier>{da34032d-e31a-4ace-baa7-1450f2343ed9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\ImGuiFileDialog">
+      <UniqueIdentifier>{b035e165-0aa9-4c75-b6b9-85abdf8224ab}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\MapEdit.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\imgui.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\imgui_demo.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\imgui_draw.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\imgui_tables.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\imgui_widgets.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\lib\glad\glad.c">
+      <Filter>Source Files\glad</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\backends\imgui_impl_glfw.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\backends\imgui_impl_opengl3.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\buffer.cpp">
+      <Filter>Source Files\Opengl</Filter>
+    </ClCompile>
+    <ClCompile Include="src\shader.cpp">
+      <Filter>Source Files\Opengl</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stb_impl.cpp">
+      <Filter>Source Files\Opengl</Filter>
+    </ClCompile>
+    <ClCompile Include="src\texture.cpp">
+      <Filter>Source Files\Opengl</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Layer.cpp">
+      <Filter>Source Files\MapEdit</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Utils\Strings.cpp">
+      <Filter>Source Files\Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\ImGuiFileDialog\ImGuiFileDialog.cpp">
+      <Filter>Source Files\ImGuiFileDialog</Filter>
+    </ClCompile>
+    <ClCompile Include="external\include\imgui\misc\cpp\imgui_stdlib.cpp">
+      <Filter>Source Files\Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Application.cpp">
+      <Filter>Source Files\MapEdit</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Renderer\Renderer.cpp">
+      <Filter>Source Files\Opengl</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Utils\FeatureUtils.cpp">
+      <Filter>Source Files\Utils</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="external\imgui\imgui.h">
+      <Filter>Header Files\Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="include\buffer.h">
+      <Filter>Header Files\Opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="include\shader.h">
+      <Filter>Header Files\Opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="include\texture.h">
+      <Filter>Header Files\Opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="external\include\stb\stb_image.h">
+      <Filter>Header Files\stb</Filter>
+    </ClInclude>
+    <ClInclude Include="external\include\glad\glad\glad.h">
+      <Filter>Header Files\glad</Filter>
+    </ClInclude>
+    <ClInclude Include="external\include\GDAL\include\gdal_raster_cpp.h">
+      <Filter>Header Files\gdal</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Layer.h">
+      <Filter>Header Files\MapEdit</Filter>
+    </ClInclude>
+    <ClInclude Include="include\MapEdit.h">
+      <Filter>Header Files\MapEdit</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Utils\Strings.h">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="external\include\ImGuiFileDialog\ImGuiFileDialog.h">
+      <Filter>Header Files\ImGuiFileDialog</Filter>
+    </ClInclude>
+    <ClInclude Include="external\include\imgui\misc\cpp\imgui_stdlib.h">
+      <Filter>Header Files\Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Application.h">
+      <Filter>Header Files\MapEdit</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Renderer\Renderer.h">
+      <Filter>Header Files\Opengl</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Utils\FeatureUtils.h">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Camera.h">
+      <Filter>Header Files\Opengl</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="res\default.shader">
+      <Filter>Resource Files</Filter>
+    </None>
+  </ItemGroup>
+</Project>

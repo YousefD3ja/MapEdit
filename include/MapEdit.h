@@ -1,0 +1,191 @@
+#ifndef MAPEDIT_H
+#define MAPEDIT_H
+
+#include <string>
+#include <vector>
+#include <memory>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
+#include <stdio.h>
+#include <buffer.h>
+#include <texture.h>
+#include <GLFW/glfw3.h>
+#include "Layer.h"
+#include "texture.h"
+
+class Application
+{
+public:
+	Application() = default;
+	Application(int width, int height, const char* title,GLFWmonitor* monitor, GLFWwindow* SharedWindow)
+	{
+		m_WindowHandle = glfwCreateWindow(width, height, title, monitor, SharedWindow);
+		if (m_WindowHandle == nullptr)
+		{
+			std::cout << "Failed to create GLFW window" << std::endl;
+			exit(1);
+		}
+	}
+	~Application() = default;
+
+	// App Update
+	void Update()
+	{
+
+		for (auto& layer : m_LayerStack)
+		{
+			layer->OnUpdate();
+			layer->OnUIRender();
+		}
+
+	}
+
+	void ShutDown()
+	{
+		for (auto& layer : m_LayerStack)
+		{
+			layer->OnDetach();
+		}
+		glfwDestroyWindow(m_WindowHandle);
+	}
+
+	// Makes a layer and pushes it to the stack, returns the layer ID
+	template<typename T>
+	size_t MakeLayer(const std::string& name)
+	{
+		// Todo: Check if layer with same name already exists, if so return that layer's ID instead of creating a new one
+		// Or: return a warning or error code, or throw an exception
+		for(auto& layer : m_LayerStack) if(std::dynamic_pointer_cast<T>(layer) != nullptr) {
+			if(std::dynamic_pointer_cast<T>(layer)->p_Name == name)
+				std::cerr << "Layer with name " << name << " already exists!" << std::endl;
+			//return std::dynamic_pointer_cast<T>(layer)->pID;
+		}
+		static_assert(std::is_base_of<Layer, T>::value, "Created type is not subclass of Layer!");
+		if(m_LayerStack.empty()) m_LayerStack.emplace_back(std::make_shared<T>(name,0));
+		else m_LayerStack.emplace_back(std::make_shared<T>(name, m_LayerStack.back()->pID + 1));
+		m_LayerStack.back()->OnAttach();
+		return std::dynamic_pointer_cast<T>(m_LayerStack.back())->pID;
+	}
+
+	template<typename T>
+	std::shared_ptr<T> GetLayerByID(size_t id)
+	{
+		for (auto& layer : m_LayerStack)
+		{
+			//std::cout << layer->p_Name << "\n";
+			if (std::dynamic_pointer_cast<T>(layer)->pID == id)
+			{
+				return std::dynamic_pointer_cast<T>(layer);
+			}
+		}
+		std::cout << "Layer with id: " << id << " not found!" << std::endl;
+		return nullptr;
+	}
+
+	template<typename T>
+	std::shared_ptr<T> GetLayerByName(const std::string& name)
+	{
+		for (auto& layer : m_LayerStack)
+		{
+			//std::cout << layer->p_Name << "\n";
+			if (std::dynamic_pointer_cast<T>(layer)->p_Name == name)
+			{
+				return std::dynamic_pointer_cast<T>(layer);
+			}
+		}
+		std::cout << "Layer with name " << name << " not found!" << std::endl;
+		return nullptr;
+	}
+
+	template<typename T>
+	std::shared_ptr<T> GetLayerByType()
+	{
+		for (auto& layer : m_LayerStack)
+		{
+			if (std::dynamic_pointer_cast<T>(layer))
+			{
+				return std::dynamic_pointer_cast<T>(layer);
+			}
+		}
+		return nullptr;
+	}
+
+	void PushLayer(const std::shared_ptr<Layer>& layer)
+	{
+		m_LayerStack.emplace_back(layer);
+		m_LayerStack.back()->OnAttach();
+	}
+
+	template<typename T>
+	void PushLayer()
+	{
+		static_assert(std::is_base_of<Layer, T>::value, "Pushed type is not subclass of Layer!");
+		auto layer = std::make_shared<T>();
+		m_LayerStack.emplace_back(layer);
+		layer->OnAttach();
+	}
+
+	template<typename T>
+	T* GetLayerInfoByName(const std::string& name)
+	{
+		std::cout << m_LayerStack.size() << std::endl;
+		for (auto& layer : m_LayerStack)
+		{
+			if (layer->info.Name == name)
+				return layer->GetInfoStruct();
+			//std::cout << "Layer Name: " << layer->info.name << std::endl;
+		}
+	}
+
+	template<typename T, typename I>
+	void SetLayerInfoByName(const std::string& name, I& info)
+	{
+		if (!m_LayerStack.empty())
+		{
+			m_LayerStack.back()->info.Name = name;
+		}
+		for (auto& layer : m_LayerStack)
+		{
+			if(layer->p_Name == name)
+				(layer)->info = info;
+			std::cout << "Layer Name: " << layer->info.Name << std::endl;
+		}
+	}
+
+	/*void PushLayer(const std::shared_ptr<Layer> layer)
+	{
+		m_LayerStack.emplace_back(layer);
+		layer->OnAttach();
+	}*/
+
+	void MakeContextCurrent()
+	{
+		glfwMakeContextCurrent(m_WindowHandle);
+	}
+
+	GLFWwindow* GetWindowHandle() const { return m_WindowHandle; }
+
+	void SetVsync(bool enabled)
+	{
+		glfwSwapInterval(enabled ? 1 : 0);
+	}
+
+	void initGlad()
+	{
+		if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+		{
+			std::cout << "Failed to initialize GLAD" << std::endl;
+			return;
+		}
+	}
+
+	// Glfw window
+private:
+	GLFWwindow* m_WindowHandle = nullptr;
+	bool m_Running = true;
+	std::vector<std::shared_ptr<Layer>> m_LayerStack;
+	std::shared_ptr<Texture::Texture2D> m_Icon;
+};
+
+#endif // MAPEDIT_H
