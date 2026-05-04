@@ -1,0 +1,376 @@
+#include "Layer.h"
+#include "Application.h"
+
+
+// layer window
+void Layer::OnAttach()
+{
+	std::cout << "Layer attached" << std::endl;
+}
+
+void Layer::OnDetach()
+{
+	std::cout << "Layer detached" << std::endl;
+}
+void Layer::OnUIRender()
+{
+	ImGui::Begin("Main");
+	ImGui::Text("This is the scene");
+	ImGui::End();
+}
+
+void Layer::OnUpdate()
+{
+}
+
+// Main window
+void MainLayer::OnUIRender()
+{
+	ImGui::Begin("Main");
+	ImGui::Text("This is the scene");
+	ImGui::End();
+}
+
+void MainLayer::OnUpdate()
+{
+}
+
+// Scene window
+void SceneLayer::OnUIRender()
+{
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::Begin(p_Name.c_str() + pID);
+	ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+	Scene.Bind();
+	Scene.SetTextureAttatchment(GL_TEXTURE_2D, GL_RGBA, viewportSize.x, viewportSize.y, GL_UNSIGNED_BYTE);
+	Scene.SetViewport(viewportSize.x, viewportSize.y);
+	Scene.texture.Bind();
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_SCISSOR_TEST);
+	glClearColor((float)info.Color.x, (float)info.Color.y, (float)info.Color.z, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+	Scene.texture.Unbind();
+	Scene.Unbind();
+	ImGui::Image((ImTextureID)(intptr_t)Scene.texture.handle, viewportSize, ImVec2(0, 1), ImVec2(1, 0));
+	ImGui::End();
+	ImGui::PopStyleVar();
+}
+
+void SceneLayer::OnAttach()
+{
+	info = { "Scene", {0.45f, 0.55f, 0.60f, 1.00f} };
+
+	Scene.CheckStatus();
+	Scene.Bind();
+	Scene.SetTextureAttatchment(GL_RGBA, GL_RGBA, 512, 512, GL_UNSIGNED_BYTE);
+	Scene.CheckStatus();
+	Scene.Unbind();
+}
+
+void SceneLayer::OnUpdate()
+{
+}
+
+// Map Layer
+
+void MapLayer::OnUIRender()
+{
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImGui::Begin(p_Name.c_str() + pID);
+
+	MousePos = ImGui::GetMousePos();
+	WindowPos = ImGui::GetWindowPos();
+	WindowSize = ImGui::GetWindowSize();
+	
+	mapCamera.UpdateCamera();
+
+	ImVec2 CursorPos = ImGui::GetCursorScreenPos();
+	ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+
+	// Guard: nothing to render if no space
+	if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f)
+	{
+		ImGui::End();
+		ImGui::PopStyleVar();
+		return;
+	}
+
+	// Convert to integer framebuffer size (must be >= 1)
+	int fbWidth  = std::max(1, static_cast<int>(viewportSize.x));
+	int fbHeight = std::max(1, static_cast<int>(viewportSize.y));
+
+	// Compute GL Y (OpenGL origin is bottom-left, ImGui is top-left)
+	ImGuiIO& io = ImGui::GetIO();
+	int displayHeight = static_cast<int>(io.DisplaySize.y);
+	int glX = static_cast<int>(CursorPos.x);
+	int glY = displayHeight - (static_cast<int>(CursorPos.y) + fbHeight);
+
+	// Bind framebuffer and resize texture/viewport to match the ImGui content region
+	Scene.Bind();
+	Scene.SetTextureAttatchment(GL_TEXTURE_2D, GL_RGBA, fbWidth, fbHeight, GL_UNSIGNED_BYTE);
+	Scene.SetViewport(fbWidth, fbHeight);
+
+	// Prepare GL state to render into the framebuffer area
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_SCISSOR_TEST);
+
+	// Set viewport and scissor to the area of the ImGui window content region (in GL coordinates)
+	glViewport(0, 0, fbWidth, fbHeight);
+	glScissor(0, 0, fbWidth, fbHeight);
+
+	// Clear the framebuffer
+	glClearColor(p_clear_color.x, p_clear_color.y, p_clear_color.z, p_clear_color.w);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+	// Render datasets' active layers into the framebuffer
+	std::vector<std::shared_ptr<DatasetData>>& datasets = app->GetLayerByType<ContentLayer>()->getDatasetList();
+	
+	DataExtent& globalExtent = app->GetLayerByType<ContentLayer>()->GetGlobalExtent();
+
+	for (auto& dataset : app->GetLayerByType<ContentLayer>()->getDatasetList())
+	{
+		for (auto& layer : dataset->Layers)
+		{
+			if (layer->IsActive)
+			{
+				OGRLayer* ogrLayer = layer->m_Layer;
+				if (ogrLayer != nullptr)
+				{
+					//std::cout << ogrLayer->GetGeomType() << std::endl;
+					renderer.RenderLayer(app, Scene, layer, globalExtent, layer->Color, ImVec2(viewportSize.x + CursorPos.x, viewportSize.y + CursorPos.y), mapCamera);
+				}
+			}
+		}
+	}
+
+	// Unbind texture/framebuffer
+	Scene.texture.Unbind();
+	Scene.Unbind();
+
+	// Display the framebuffer texture in ImGui using the same size as the content region
+	ImGui::Image((ImTextureID)(intptr_t)Scene.texture.handle, viewportSize, ImVec2(0, 1), ImVec2(1, 0));
+
+	ImGui::End();
+	ImGui::PopStyleVar();
+
+	// Restore GL scissor state if needed by other code (optional):
+	// glDisable(GL_SCISSOR_TEST);
+}
+
+void MapLayer::OnAttach()
+{
+	info = { "Map", {0.45f, 0.55f, 0.60f, 1.00f} };
+
+	Scene.CheckStatus();
+	Scene.Bind();
+	Scene.SetTextureAttatchment(GL_RGBA, GL_RGBA, 512, 512, GL_UNSIGNED_BYTE);
+	Scene.CheckStatus();
+	Scene.Unbind();
+}
+
+void MapLayer::OnUpdate()
+{
+
+	app->CameraTransform = glm::translate(app->CameraTransform, glm::vec3(MouseDelta.x, MouseDelta.y, 0.0f));
+	MouseDelta = ImVec2(0, 0);
+
+	ImVec2 relativeMousePos = ImVec2((MousePos.x - WindowPos.x) / WindowSize.x, (MousePos.y - WindowPos.y)/WindowSize.y);
+
+
+	ImVec2 WGS84Coords;
+
+	WGS84Coords.x = (((relativeMousePos.x * WindowSize.x) / 6378137.0f) * 180.0f / 3.14159265358979323846f);
+	WGS84Coords.y = (2 * glm::atan(glm::exp(relativeMousePos.y * WindowSize.y)) - 3.14159265358979323846f / 2.0f) * 180.0f / 3.14159265358979323846f;
+
+	/*WGS84Coords.x = (relativeMousePos.x * 360.0f) - 180.0f;
+	WGS84Coords.y = (relativeMousePos.y * 180.0f) - 90.0f;*/
+
+	// flipping y coordinate to match the typical WGS84 coordinate system where positive y is north and negative y is south
+	//WGS84Coords.y = -WGS84Coords.y;
+	
+	
+	WGS84Coords.x = (WGS84Coords.x > 180) ? 180 : WGS84Coords.x;
+	WGS84Coords.x = (WGS84Coords.x < -180) ? -180 : WGS84Coords.x;
+	WGS84Coords.y = (WGS84Coords.y > 90) ? 90 : WGS84Coords.y;
+	WGS84Coords.y = (WGS84Coords.y < -90) ? -90 : WGS84Coords.y;
+
+
+
+	ImVec2& coords = app->GetLayerByType<ContentLayer>()->Coords;
+	/*coords.x = relativeMousePos.x;
+	coords.y = relativeMousePos.y;*/
+	coords.x = WGS84Coords.x;
+	coords.y = WGS84Coords.y;
+
+	std::shared_ptr<ContentLayer> CLayer = app->GetLayerByType<ContentLayer>();
+	if(CLayer->getDatasetList().empty())
+		return;
+	if(CLayer->getDatasetList().at(0)->Layers.empty())
+		return;
+	OGRLayer* temp = CLayer->GetLayer(CLayer->getDatasetList().at(0)->Dataset->GetDescription(), CLayer->getDatasetList().at(0)->Layers.at(0)->m_Layer->GetName());
+	if(temp == nullptr)
+		return;
+	//std::cout << "Layer Name: " << temp->GetName() << std::endl;
+}
+
+// Content Layer
+
+void ContentLayer::OnUIRender()
+{
+	//app->test();
+	ImGui::Begin(p_Name.c_str());                          // Create a window called "Hello, world!" and append into it.
+	
+	ImGui::Text("X: %.1f, Y: %.1f", Coords.x, Coords.y);
+	ImGui::InputFloat("Zoom: ", &app->zoom, 10.0f, 1000.0f, "%.1f");
+	ImGui::InputText("Open File: ", &DatasetPath);
+	ImGui::SameLine();
+	if (ImGui::Button("Browse")) {
+		IGFD::FileDialogConfig config;
+		config.path = ".";
+		ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".(([a-z]))"/* ".shp,.gdb"*/, config);
+	}
+	// display
+	if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) {
+		if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
+			DatasetPath = ImGuiFileDialog::Instance()->GetFilePathName();
+			currentPath = ImGuiFileDialog::Instance()->GetCurrentPath();
+			// action
+		}
+
+		// close
+		ImGuiFileDialog::Instance()->Close();
+	}
+	if (ImGui::Button("Open vector Dataset"))
+	{
+		LoadDataset(DatasetPath, GDAL_OF_VECTOR);
+		InitGlobalExtent();
+		LoadDatasetLayersEx(DatasetPath);
+		//LoadAllLayers();
+	}
+	if (ImGui::Button("ReLoad Layers"))
+	{
+		InitGlobalExtent();
+		LoadAllLayers();
+	}
+
+	for (auto& dataset : m_datasets)
+	{
+		ImGui::Text(("Dataset Name: " + dataset->DatasetName).c_str());
+		ImGui::SameLine();
+		if (ImGui::Button(("UnLoad: " + dataset->DatasetName).c_str()))
+		{
+			UnloadDataset(dataset);
+			break;
+		}
+		if (ImGui::Button((dataset->DatasetName + ": Load Layers").c_str()))
+		{
+			LoadDatasetLayers(dataset->Dataset->GetDescription());
+			break;
+		}
+		ImGui::NewLine();
+		ImGui::BeginGroup();
+		if(ImGui::BeginListBox(("##" + dataset->DatasetName + ": Layers").c_str()))
+		{
+			ImGui::NewLine();
+			if (dataset->Layers.empty())
+			{
+				ImGui::Text("Dataset in Empty: No layers loaded");
+			}
+			for (auto& layer : dataset->Layers)
+			{
+				ImGui::Text(layer->m_Layer->GetName());
+				ImGui::SameLine();
+				//ImGui::PushStyleColor
+				ImGui::ColorEdit4((std::string("##") + layer->m_Layer->GetName()).c_str(), (float*)&layer->Color, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoAlpha);
+			}
+			ImGui::EndListBox();
+		}
+		ImGui::EndGroup();
+	}
+
+	ImGui::End();
+}
+
+void ContentLayer::OnUpdate()
+{
+}
+
+void ContentLayer::OnAttach()
+{
+	GDALAllRegister();
+}
+
+// Content Layer End
+
+// Info Layer
+
+void InfoLayer::OnUIRender()
+{
+	ImGui::Begin("InfoLayer");                          // Create a window called "Hello, world!" and append into it.
+
+	ImGui::InputText("Open File: ", Filebuffer, sizeof Filebuffer * 255);
+	ImGui::InputText("Open Layer: ", Layerbuffer, sizeof Layerbuffer * 255);
+
+	if (ImGui::Button("Open Dataset"))
+	{
+		OpenDataset(Filebuffer);
+	}
+	if (ImGui::Button("Open Layer"))
+	{
+		GetLayer(Layerbuffer);
+	}
+
+	ImGui::Text("Opened File: ", FilePath.c_str());               // Display some text (you can use a format strings too)
+	if(poDataset != nullptr)
+		ImGui::Text("Number of Layers: %d", poDataset->GetLayerCount());
+	else
+		ImGui::Text("No dataset loaded!");
+	if(poLayer != nullptr)
+		ImGui::Text("Current Layer: %s", poLayer->GetName());
+	else
+		ImGui::Text("No layer loaded!");
+
+	if(poDataset != nullptr)
+	{
+		ImGui::Text("Spacial Reference: %s", poDataset->GetSpatialRef()->GetName());
+		for (auto layer : poDataset->GetLayers())
+		{
+			//poDataset->SetProjection("WGS64");
+			ImGui::Text("Layer Name: %s", layer->GetName());
+			for (int featureIndex = 0; featureIndex < layer->GetFeatureCount(); featureIndex++)
+			{
+				
+				auto feature = layer->GetFeature(featureIndex);
+				auto geometry = feature->GetGeometryRef();
+				auto temp = geometry->getGeometryType();
+				if(geometry->getGeometryType() == OGRwkbGeometryType::wkbPoint)
+				{
+					ImGui::Text("Feature Count: %d", featureIndex);
+					ImGui::Text("Feature X: %f", geometry->toPoint()->getX());
+					ImGui::Text("Feature Y: %f", geometry->toPoint()->getY());
+					ImGui::Text("Feature Z: %f", geometry->toPoint()->getZ());
+				}
+				else std::cout << "Not a point geometry" << std::endl;
+			}
+			ImGui::NewLine();
+		}
+	}
+
+	ImGui::End();
+}
+
+void InfoLayer::OnUpdate()
+{
+}
+
+void InfoLayer::OnAttach()
+{
+	GDALAllRegister();
+	memset(Filebuffer, 0, sizeof(Filebuffer));
+	memset(Layerbuffer, 0, sizeof(Layerbuffer));
+}
+
+
+// Info Layer End
+
+
