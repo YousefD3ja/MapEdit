@@ -74,9 +74,9 @@ void FeatureUtils::GetPointLayerVerticesEx(std::shared_ptr<LayerData> _LayerData
 		((float)((point->getX() + 180) / 360) * 2) - 1 ,
 		((float)((point->getY() + 180) / 360) * 2) - 1,
 		((float)((point->getZ() + 180) / 360) * 2) - 1);*/
-	tempProjPoints.emplace_back(((float)((point->getX() + 180) / 360) * 2) - 1);
-	tempProjPoints.emplace_back(((float)((point->getY() + 180) / 360) * 2) - 1);
-	tempProjPoints.emplace_back(((float)((point->getZ() + 180) / 360) * 2) - 1);
+	tempProjPoints.emplace_back(((float)((point->getX()))));
+	tempProjPoints.emplace_back(((float)((point->getY()))));
+	tempProjPoints.emplace_back(((float)((point->getZ()))));
 	//tempProjPoints.emplace_back(std::numeric_limits<float>::max());
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);

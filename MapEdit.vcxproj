@@ -164,7 +164,9 @@
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
     </Link>
     <PostBuildEvent>
-      <Command>copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\" </Command>
+      <Command>mkdir "$(SolutionDir)$(Platform)\$(Configuration)\res\"
+copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\"
+copy "$(SolutionDir)res\*" "$(SolutionDir)$(Platform)\$(Configuration)\res\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -187,7 +189,9 @@
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
     </Link>
     <PostBuildEvent>
-      <Command>copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\" </Command>
+      <Command>mkdir "$(SolutionDir)$(Platform)\$(Configuration)\res\"
+copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\"
+copy "$(SolutionDir)res\*" "$(SolutionDir)$(Platform)\$(Configuration)\res\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

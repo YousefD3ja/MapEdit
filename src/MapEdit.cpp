@@ -79,7 +79,7 @@ int main(int, char**)
 #endif
     // Create window with graphics context
     float main_scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor()); // Valid on GLFW 3.3+ only
-	Application app((int)(1280 * main_scale), (int)(800 * main_scale), "Dear ImGui GLFW+OpenGL3 example", nullptr, nullptr);
+	Application app((int)(1280 * main_scale), (int)(800 * main_scale), "MapEdit 0.1.2", nullptr, nullptr);
     
     app.MakeContextCurrent();
     app.initGlad();
