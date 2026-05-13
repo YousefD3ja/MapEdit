@@ -39,10 +39,16 @@ public:
 	void Update()
 	{
 
-		for (auto& layer : m_LayerStack)
+		bool IsValidLayer = true;
+		auto layers = m_LayerStack;
+		for (auto& layer : layers)
 		{
-			layer->OnUpdate();
-			layer->OnUIRender();
+			if (!layer) continue;
+			layer->OnUpdate(IsValidLayer);
+			if (!layer) continue;
+			if(IsValidLayer)
+				layer->OnUIRender();
+			IsValidLayer = true;
 		}
 
 	}
@@ -102,7 +108,12 @@ public:
 		// Or: return a warning or error code, or throw an exception
 		for (auto& layer : m_LayerStack) if (std::dynamic_pointer_cast<T>(layer) != nullptr) {
 			if (std::dynamic_pointer_cast<T>(layer)->p_Name == name)
+			{
 				std::cerr << "Layer with name " << name << " already exists!" << std::endl;
+				m_LayerStack.emplace_back(std::make_shared<T>(this, name+std::string(""+m_LayerStack.back()->pID), m_LayerStack.back()->pID + 1));
+				m_LayerStack.back()->OnAttach();
+				return std::dynamic_pointer_cast<T>(m_LayerStack.back())->pID;
+			}
 			//return std::dynamic_pointer_cast<T>(layer)->pID;
 		}
 		static_assert(std::is_base_of<Layer, T>::value, "Created type is not subclass of Layer!");
@@ -110,6 +121,20 @@ public:
 		else m_LayerStack.emplace_back(std::make_shared<T>(this, name, m_LayerStack.back()->pID + 1));
 		m_LayerStack.back()->OnAttach();
 		return std::dynamic_pointer_cast<T>(m_LayerStack.back())->pID;
+	}
+
+	void RemoveLayer(size_t id)
+	{
+		for (auto it = m_LayerStack.begin(); it != m_LayerStack.end(); ++it)
+		{
+			if ((*it)->pID == id)
+			{
+				(*it)->OnDetach();
+				m_LayerStack.erase(it);
+				return;
+			}
+		}
+		std::cout << "Layer with id: " << id << " not found!" << std::endl;
 	}
 
 	template<typename T>

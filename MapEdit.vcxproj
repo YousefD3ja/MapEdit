@@ -80,7 +80,8 @@
     <LibraryPath>$(SolutionDir)/external/lib/GLFW;$(SolutionDir)/external/lib/GDAL;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <LibraryPath>$(SolutionDir)/external/lib/GLFW;$(SolutionDir)/external/lib/GDAL;$(LibraryPath)</LibraryPath>
+    <LibraryPath>$(VCPKG)\nstalled\x64-windows\bin\;$(SolutionDir)/external/lib/GLFW;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(VCPKG)\installed\x64-windows\include\;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>false</VcpkgEnableManifest>
@@ -151,7 +152,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>GLFW_STATIC;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)include/;$(SolutionDir)external/include/;$(SolutionDir)external/include/imgui/;$(SolutionDir)external/include/imgui/backends/;$(SolutionDir)/external/include/glad;$(SolutionDir)/external/include/GDAL/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)include/;$(SolutionDir)external/include/;$(SolutionDir)external/include/imgui/;$(SolutionDir)external/include/imgui/backends/;$(SolutionDir)/external/include/glad;$(VCPKG)\installed\x64-windows\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -159,9 +160,12 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>opengl32.lib;glfw3.lib;gdal.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)/external/lib/GLFW;E:\Programs\vcpkg\installed\x64-windows\lib;E:\Programs\vcpkg\installed\x64-windows\bin</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)/external/lib/GLFW;$(VCPKG)\installed\x64-windows\lib;$(VCPKG)\installed\x64-windows\bin</AdditionalLibraryDirectories>
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
     </Link>
+    <PostBuildEvent>
+      <Command>copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\" </Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -171,7 +175,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>GLFW_STATIC;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)include/;$(SolutionDir)external/include/;$(SolutionDir)external/include/imgui/;$(SolutionDir)external/include/imgui/backends/;$(SolutionDir)/external/include/glad;$(SolutionDir)/external/include/GDAL/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)include/;$(SolutionDir)external/include/;$(SolutionDir)external/include/imgui/;$(SolutionDir)external/include/imgui/backends/;$(SolutionDir)/external/include/glad;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -179,9 +183,12 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>opengl32.lib;glfw3.lib;gdal.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)/external/lib/GLFW;E:\Programs\vcpkg\installed\x64-windows\lib;E:\Programs\vcpkg\installed\x64-windows\bin</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)/external/lib/GLFW;$(VCPKG)\installed\x64-windows\lib;$(VCPKG)\installed\x64-windows\bin</AdditionalLibraryDirectories>
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
     </Link>
+    <PostBuildEvent>
+      <Command>copy "$(VCPKG)\installed\x64-windows\bin\*" "$(SolutionDir)$(Platform)\$(Configuration)\" </Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="external\include\ImGuiFileDialog\ImGuiFileDialog.cpp" />

@@ -159,14 +159,14 @@ int main(int, char**)
 
     app.loadShader("res/default.shader");
 
-	app.MakeLayer<SceneLayer>("Scene");
+	//app.MakeLayer<SceneLayer>("Scene");
 	//int sceneID = app.MakeLayer<SceneLayer>("Scene");
 	/*auto scenelayer = std::make_shared<SceneLayer>("Scene");
 	app.PushLayer(scenelayer);*/
-	auto Scenelayer = app.GetLayerByName<SceneLayer>("Scene");
+	//auto Scenelayer = app.GetLayerByName<SceneLayer>("Scene");
 	//auto Scenelayer2 = app.GetLayerByID<SceneLayer>(sceneID);
 	//Scenelayer = app.GetLayerByType<SceneLayer>();
-    if (Scenelayer == nullptr) return 1;
+    //if (Scenelayer == nullptr) return 1;
     //if (Scenelayer2 == nullptr) return 1;
 
 	//app.PushLayer(scenelayer);
@@ -216,6 +216,32 @@ int main(int, char**)
 		// Making main viewport window and dockspace
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
 
+        if (ImGui::BeginMainMenuBar()) {
+            if (ImGui::BeginMenu("File")) {
+                if (ImGui::MenuItem("Create")) {
+                }
+                if (ImGui::MenuItem("Open", "Ctrl+O")) {
+                }
+                if (ImGui::MenuItem("Save", "Ctrl+S")) {
+                }
+                if (ImGui::MenuItem("Save as..")) {
+                }
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("view")) {
+                if (ImGui::MenuItem("Map")) {
+                    app.MakeLayer<MapLayer>("Map");
+                }
+                if (ImGui::MenuItem("Scene")) {
+                    app.MakeLayer<SceneLayer>("Scene");
+                }
+                if (ImGui::MenuItem("Content")) {
+                    app.MakeLayer<ContentLayer>("Content");
+                }
+                ImGui::EndMenu();
+            }
+            ImGui::EndMainMenuBar();
+        }
 
         // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
         if (show_demo_window)
@@ -229,14 +255,14 @@ int main(int, char**)
             static float f = 0.0f;
             static int counter = 0;
 
-            ImGui::Begin("Hello, world!");                          // Create a window called "Hello, world!" and append into it.
+            ImGui::Begin("Hello, world!", 0, ImGuiWindowFlags_MenuBar);                          // Create a window called "Hello, world!" and append into it.
 
             ImGui::Text("This is some useful text.");               // Display some text (you can use a format strings too)
             ImGui::Checkbox("Demo Window", &show_demo_window);      // Edit bools storing our window open/close state
             ImGui::Checkbox("Another Window", &show_another_window);
              
             ImGui::SliderFloat("float", &f, 0.0f, 1.0f);            // Edit 1 float using a slider from 0.0f to 1.0f
-            ImGui::ColorEdit3("clear color", (float*)&Scenelayer->info.Color); // Edit 3 floats representing a color
+            //ImGui::ColorEdit3("clear color", (float*)&Scenelayer->info.Color); // Edit 3 floats representing a color
 
             if (ImGui::Button("Button"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
                 counter++;

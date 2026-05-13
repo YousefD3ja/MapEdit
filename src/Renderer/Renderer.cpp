@@ -200,11 +200,11 @@ void Renderer::RenderPointLayer(Application* app, FBO& fbo, std::shared_ptr<Laye
 			shader->setVec3("uWorldCenter", glm::vec3(0.0f));*/
 			_layer->m_VAO.Bind();
 			glEnable(GL_PRIMITIVE_RESTART);
-			glPrimitiveRestartIndex(0xffff); // Assuming 32-bit unsigned int for restart index
-			glPointSize(0.1f);
+			glPrimitiveRestartIndex(0xffffffff); // Assuming 32-bit unsigned int for restart index
+			glPointSize(1.0f);
 			glDrawElements(GL_POINTS, static_cast<GLsizei>(_layer->m_ProjIndecies.size()), GL_UNSIGNED_INT, (void*)0);
 			//glDrawArrays(GL_POINTS, 0, static_cast<GLsizei>(_layer->m_ProjVertices.size()));
-			std::cout << "Rendered " << _layer->m_vertices.size()<< " points for layer: " << _layer->m_Layer->GetName() << std::endl;
+			//std::cout << "Rendered " << _layer->m_vertices.size()<< " points for layer: " << _layer->m_Layer->GetName() << std::endl;
 
 			
 			_layer->m_VAO.Unbind();
@@ -252,7 +252,7 @@ void Renderer::RenderLineLayer(Application* app, FBO& fbo, std::shared_ptr<Layer
 			//lineVAO.Bind();
 			_layer->m_VAO.Bind();
 			glEnable(GL_PRIMITIVE_RESTART);
-			glPrimitiveRestartIndex(0xffff);
+			glPrimitiveRestartIndex(0xffffffff);
 			//glDrawArrays(GL_LINE_STRIP, 0, static_cast<GLsizei>(_layer->m_ProjVertices.size()));
 			glDrawElements(GL_LINE_STRIP, static_cast<GLsizei>(_layer->m_ProjIndecies.size()), GL_UNSIGNED_INT, (void*)0);
 
@@ -294,8 +294,7 @@ void Renderer::RenderPolygonLayer(Application* app, FBO& fbo, std::shared_ptr<La
 			//lineVAO.Bind();
 			_layer->m_VAO.Bind();
 			glEnable(GL_PRIMITIVE_RESTART);
-			glPrimitiveRestartIndex(0xffff);
-			//glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(_layer->m_ProjVertices.size()));
+			glPrimitiveRestartIndex(0xffffffff);
 			//glDrawElements(GL_POLYGON, static_cast<GLsizei>(_layer->m_ProjIndecies.size()), GL_UNSIGNED_INT, (void*)0);
 			glDrawElements(GL_LINE_STRIP, static_cast<GLsizei>(_layer->m_ProjIndecies.size()), GL_UNSIGNED_INT, (void*)0);
 			_layer->m_VAO.Unbind();

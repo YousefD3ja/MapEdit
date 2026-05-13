@@ -77,12 +77,12 @@ void FeatureUtils::GetPointLayerVerticesEx(std::shared_ptr<LayerData> _LayerData
 	tempProjPoints.emplace_back(((float)((point->getX() + 180) / 360) * 2) - 1);
 	tempProjPoints.emplace_back(((float)((point->getY() + 180) / 360) * 2) - 1);
 	tempProjPoints.emplace_back(((float)((point->getZ() + 180) / 360) * 2) - 1);
-	_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-	_LayerData->m_ProjIndeciesCount++;
-	_LayerData->m_ProjIndecies.push_back(0xffff);
 	//tempProjPoints.emplace_back(std::numeric_limits<float>::max());
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
+	_LayerData->m_ProjIndeciesCount++;
+	_LayerData->m_ProjIndecies.push_back(0xffffffff);
 	_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempPoints.begin(), tempPoints.end());
 	_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPoints.begin(), tempProjPoints.end());
 	if (!_LayerData->m_vertexBufferData.empty()) [[likely]]
@@ -120,15 +120,15 @@ void FeatureUtils::GetPointLayerVertices(std::shared_ptr<LayerData> _LayerData, 
 		((float)((point->getX() + 180) / 360) * 2) - 1 , 
 		((float)((point->getY() + 180) / 360) * 2) - 1,
 		((float)((point->getZ() + 180) / 360) * 2) - 1);*/
-	tempProjPoints.emplace_back(((float)((point->getX() + 180) / 360) * 2) - 1);
-	tempProjPoints.emplace_back(((float)((point->getY() + 180) / 360) * 2) - 1);
-	tempProjPoints.emplace_back(((float)((point->getZ() + 180) / 360) * 2) - 1);
-	_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-	_LayerData->m_ProjIndeciesCount++;
-	_LayerData->m_ProjIndecies.push_back(0xffff);
+	tempProjPoints.emplace_back(((float)((point->getX()))));
+	tempProjPoints.emplace_back(((float)((point->getY()))));
+	tempProjPoints.emplace_back(((float)((point->getZ()))));
 	//tempProjPoints.emplace_back(std::numeric_limits<float>::max());
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
+	_LayerData->m_ProjIndeciesCount++;
+	_LayerData->m_ProjIndecies.push_back(0xffffffff);
 	_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempPoints.begin(), tempPoints.end());
 	_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPoints.begin(), tempProjPoints.end());
 	if (!_LayerData->m_vertexBufferData.empty()) [[likely]]
@@ -167,21 +167,24 @@ void FeatureUtils::GetLineLayerVerticesEx(std::shared_ptr<LayerData> _LayerData,
 			((float)((line->getX(j) + 180) / 360) * 2) - 1,
 			((float)((line->getY(j) + 180) / 360) * 2) - 1,
 			((float)((line->getZ(j) + 180) / 360) * 2) - 1);*/
-		tempProjLine.emplace_back(((float)((line->getX(j) + 180) / 360) * 2) - 1);
-		tempProjLine.emplace_back(((float)((line->getY(j) + 180) / 360) * 2) - 1);
-		tempProjLine.emplace_back(((float)((line->getZ(j) + 180) / 360) * 2) - 1);
+		tempProjLine.emplace_back(((float)((line->getX(j)))));
+		tempProjLine.emplace_back(((float)((line->getY(j)))));
+		tempProjLine.emplace_back(((float)((line->getZ(j)))));
 		indecies.push_back(j);
 	}
+	indecies.push_back(0xffffffff);
 	//tempProjLine.emplace_back(std::numeric_limits<float>::max());
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
 	_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempLine.begin(), tempLine.end());
 	_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjLine.begin(), tempProjLine.end());
 	for (auto index : indecies)
 	{
-		_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
 	}
-	_LayerData->m_ProjIndeciesCount += indecies.size();
-	_LayerData->m_ProjIndecies.push_back(0xffff);
+	_LayerData->m_ProjIndeciesCount += indecies.size() - 1;
 	if (!_LayerData->m_vertexBufferData.empty()) [[likely]]
 	{
 		_LayerData->m_vertexBufferData.emplace_back(
@@ -221,9 +224,9 @@ void FeatureUtils::GetLineLayerVertices(std::shared_ptr<LayerData> _LayerData, O
 		tempProjLine.emplace_back(((float)((line->getX(j) + 180) / 360) * 2) - 1);
 		tempProjLine.emplace_back(((float)((line->getY(j) + 180) / 360) * 2) - 1);
 		tempProjLine.emplace_back(((float)((line->getZ(j) + 180) / 360) * 2) - 1);
-		indecies.push_back(_LayerData->m_ProjIndeciesCount);
+		indecies.push_back(j);
 	}
-	_LayerData->m_ProjIndecies.push_back(0xffff);
+	indecies.push_back(0xffffffff);
 	//tempProjLine.emplace_back(std::numeric_limits<float>::max());
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
 	_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempLine.begin(), tempLine.end());
@@ -231,7 +234,10 @@ void FeatureUtils::GetLineLayerVertices(std::shared_ptr<LayerData> _LayerData, O
 	
 	for (auto index : indecies)
 	{
-		_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
 	}
 	_LayerData->m_ProjIndeciesCount += indecies.size();
 	
@@ -266,6 +272,7 @@ void FeatureUtils::GetPolygonLayerVerticesEx(std::shared_ptr<LayerData> _LayerDa
 	exteriorRing->transform(_LayerData->coordTransform);
 	std::vector<glm::vec3> tempPolygon;
 	std::vector<float> tempProjPolygon;
+	std::vector<unsigned int> indecies;
 	for (int j = 0; j < exteriorRing->getNumPoints(); j++)
 	{
 		// Extract polygon geometry and store vertices
@@ -274,13 +281,12 @@ void FeatureUtils::GetPolygonLayerVerticesEx(std::shared_ptr<LayerData> _LayerDa
 			((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1,
 			((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1,
 			((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1);*/
-		tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1);
-		tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j) + 180) / 360) * 2) - 1);
-		tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j) + 180) / 360) * 2) - 1);
-		_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-		_LayerData->m_ProjIndeciesCount++;
+		tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j)))));
+		tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j)))));
+		tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j)))));
+		indecies.push_back(j);
 	}
-	_LayerData->m_ProjIndecies.push_back(0xffff);
+	indecies.push_back(0xffffffff);
 	//tempProjPolygon.emplace_back(std::numeric_limits<float>::max());
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
 	//_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempPolygon.begin(), tempPolygon.end());
@@ -288,6 +294,14 @@ void FeatureUtils::GetPolygonLayerVerticesEx(std::shared_ptr<LayerData> _LayerDa
 	_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPolygon.begin(), tempProjPolygon.end());
 	//_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPolygon.begin(), tempProjPolygon.end());
 	
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size() - 1;
 	if (!_LayerData->m_vertexBufferData.empty()) [[likely]]
 	{
 		_LayerData->m_vertexBufferData.emplace_back(
@@ -319,6 +333,7 @@ void FeatureUtils::GetPolygonLayerVertices(std::shared_ptr<LayerData> _LayerData
 	exteriorRing->transform(_LayerData->coordTransform);
 	std::vector<glm::vec3> tempPolygon;
 	std::vector<float> tempProjPolygon;
+	std::vector<unsigned int> indecies;
 	for (int j = 0; j < exteriorRing->getNumPoints(); j++)
 	{
 		// Extract polygon geometry and store vertices
@@ -330,16 +345,23 @@ void FeatureUtils::GetPolygonLayerVertices(std::shared_ptr<LayerData> _LayerData
 		tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1);
 		tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j) + 180) / 360) * 2) - 1);
 		tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j) + 180) / 360) * 2) - 1);
-		_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-		_LayerData->m_ProjIndeciesCount++;
+		indecies.push_back(j);
 	}
-	_LayerData->m_ProjIndecies.push_back(0xffff);
+	indecies.push_back(0xffffffff);
 	//tempProjPolygon.emplace_back(std::numeric_limits<float>::max());
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
 	//_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempPolygon.begin(), tempPolygon.end());
 	_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), tempPolygon.begin(), tempPolygon.end());
 	_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPolygon.begin(), tempProjPolygon.end());
 	//_LayerData->m_ProjVertices.insert(_LayerData->m_ProjVertices.end(), tempProjPolygon.begin(), tempProjPolygon.end());
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size();
 	if (!_LayerData->m_vertexBufferData.empty()) [[likely]]
 	{
 		_LayerData->m_vertexBufferData.emplace_back(
@@ -368,6 +390,8 @@ void FeatureUtils::GetMultiPointLayerVerticesEx(std::shared_ptr<LayerData> _Laye
 	mpoint->transform(_LayerData->coordTransform);
 	std::vector<std::vector<glm::vec3>> PointList;
 	std::vector<std::vector<float>> PointProjList;
+	std::vector<unsigned int> indecies;
+	unsigned int FalseIndeciesCount = 0;
 	for (int i = 0; i < mpoint->getNumGeometries(); i++)
 	{
 		std::vector<glm::vec3> tempPoints;
@@ -383,12 +407,12 @@ void FeatureUtils::GetMultiPointLayerVerticesEx(std::shared_ptr<LayerData> _Laye
 				((float)((point->getX() + 180) / 360) * 2) - 1,
 				((float)((point->getX() + 180) / 360) * 2) - 1,
 				((float)((point->getX() + 180) / 360) * 2) - 1);*/
-			tempProjPoints.emplace_back(((float)((point->getX() + 180) / 360) * 2) - 1);
-			tempProjPoints.emplace_back(((float)((point->getY() + 180) / 360) * 2) - 1);
-			tempProjPoints.emplace_back(((float)((point->getZ() + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
-			_LayerData->m_ProjIndecies.push_back(0xffff);
+			tempProjPoints.emplace_back(((float)((point->getX()))));
+			tempProjPoints.emplace_back(((float)((point->getY()))));
+			tempProjPoints.emplace_back(((float)((point->getZ()))));
+			indecies.push_back(i);
+			indecies.push_back(0xffffffff);
+			FalseIndeciesCount++;
 			//tempProjPoints.emplace_back(std::numeric_limits<float>::max());
 		}
 		PointList.emplace_back(tempPoints);
@@ -396,6 +420,14 @@ void FeatureUtils::GetMultiPointLayerVerticesEx(std::shared_ptr<LayerData> _Laye
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if(index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size();
 	for (std::vector<glm::vec3>& line : PointList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), line.begin(), line.end());
@@ -432,6 +464,8 @@ void FeatureUtils::GetMultiPointLayerVertices(std::shared_ptr<LayerData> _LayerD
 	mpoint->transform(_LayerData->coordTransform);
 	std::vector<std::vector<glm::vec3>> PointList;
 	std::vector<std::vector<float>> PointProjList;
+	std::vector<unsigned int> indecies;
+	unsigned int FalseIndeciesCount = 0;
 	for (int i = 0; i < mpoint->getNumGeometries(); i++)
 	{
 		std::vector<glm::vec3> tempPoints;
@@ -450,9 +484,9 @@ void FeatureUtils::GetMultiPointLayerVertices(std::shared_ptr<LayerData> _LayerD
 			tempProjPoints.emplace_back(((float)((point->getX() + 180) / 360) * 2) - 1);
 			tempProjPoints.emplace_back(((float)((point->getY() + 180) / 360) * 2) - 1);
 			tempProjPoints.emplace_back(((float)((point->getZ() + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
-			_LayerData->m_ProjIndecies.push_back(0xffff);
+			indecies.push_back(i);
+			indecies.push_back(0xffffffff);
+			FalseIndeciesCount++;
 			//tempProjPoints.emplace_back(std::numeric_limits<float>::max());
 		}
 		PointList.emplace_back(tempPoints);
@@ -460,6 +494,14 @@ void FeatureUtils::GetMultiPointLayerVertices(std::shared_ptr<LayerData> _LayerD
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size() - FalseIndeciesCount;
 	for (std::vector<glm::vec3>& line : PointList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), line.begin(), line.end());
@@ -495,6 +537,8 @@ void FeatureUtils::GetMultiLineLayerVerticesEx(std::shared_ptr<LayerData> _Layer
 	mline->transform(_LayerData->coordTransform);
 	std::vector<std::vector<glm::vec3>> LineList;
 	std::vector<std::vector<float>> LineProjList;
+	std::vector<unsigned int> indecies;
+	unsigned int FalseIndeciesCount = 0;
 	for (int i = 0; i < mline->getNumGeometries(); i++)
 	{
 		OGRFeature* feature = _LayerData->m_Layer->GetFeature(i);
@@ -511,19 +555,27 @@ void FeatureUtils::GetMultiLineLayerVerticesEx(std::shared_ptr<LayerData> _Layer
 				((float)((line->getX(j) + 180) / 360) * 2) - 1,
 				((float)((line->getX(j) + 180) / 360) * 2) - 1,
 				((float)((line->getX(j) + 180) / 360) * 2) - 1);*/
-			tempProjLine.emplace_back(((float)((line->getX(j) + 180) / 360) * 2) - 1);
-			tempProjLine.emplace_back(((float)((line->getY(j) + 180) / 360) * 2) - 1);
-			tempProjLine.emplace_back(((float)((line->getZ(j) + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
+			tempProjLine.emplace_back(((float)((line->getX(j)))));
+			tempProjLine.emplace_back(((float)((line->getY(j)))));
+			tempProjLine.emplace_back(((float)((line->getZ(j)))));
+			indecies.push_back(i);
 		}
-		_LayerData->m_ProjIndecies.push_back(0xffff);
+		indecies.push_back(0xffffffff);
+		FalseIndeciesCount++;
 		//tempProjLine.emplace_back(std::numeric_limits<float>::max());
 		LineList.emplace_back(tempLine);
 		LineProjList.emplace_back(tempProjLine);
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size() - FalseIndeciesCount;
 	for (std::vector<glm::vec3>& line : LineList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), line.begin(), line.end());
@@ -560,6 +612,7 @@ void FeatureUtils::GetMultiLineLayerVertices(std::shared_ptr<LayerData> _LayerDa
 	mline->transform(_LayerData->coordTransform);
 	std::vector<std::vector<glm::vec3>> LineList;
 	std::vector<std::vector<float>> LineProjList;
+	std::vector<unsigned int> indecies;
 	for (int i = 0; i < mline->getNumGeometries(); i++)
 	{
 		OGRFeature* feature = _LayerData->m_Layer->GetFeature(i);
@@ -579,16 +632,23 @@ void FeatureUtils::GetMultiLineLayerVertices(std::shared_ptr<LayerData> _LayerDa
 			tempProjLine.emplace_back(((float)((line->getX(j) + 180) / 360) * 2) - 1);
 			tempProjLine.emplace_back(((float)((line->getY(j) + 180) / 360) * 2) - 1);
 			tempProjLine.emplace_back(((float)((line->getZ(j) + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
+			indecies.push_back(i);
 		}
-		_LayerData->m_ProjIndecies.push_back(0xffff);
+		indecies.push_back(0xffffffff);
 		//tempProjLine.emplace_back(std::numeric_limits<float>::max());
 		LineList.emplace_back(tempLine);
 		LineProjList.emplace_back(tempProjLine);
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size();
 	for (std::vector<glm::vec3>& line : LineList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), line.begin(), line.end());
@@ -623,6 +683,8 @@ void FeatureUtils::GetMultiPolygonLayerVerticesEx(std::shared_ptr<LayerData> _La
 
 	std::vector<std::vector<glm::vec3>> RingList;
 	std::vector<std::vector<float>> RingProjList;
+	std::vector<unsigned int> indecies;
+	unsigned int FalseIndeciesCount = 0;
 	mpolygon->transform(_LayerData->coordTransform);
 	for (int i = 0; i < mpolygon->getNumGeometries(); i++)
 	{
@@ -643,19 +705,27 @@ void FeatureUtils::GetMultiPolygonLayerVerticesEx(std::shared_ptr<LayerData> _La
 				((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1,
 				((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1
 			);*/
-			tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1);
-			tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j) + 180) / 360) * 2) - 1);
-			tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j) + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
+			tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j)))));
+			tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j)))));
+			tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j)))));
+			indecies.push_back(i);
 		}
-		_LayerData->m_ProjIndecies.push_back(0xffff);
+		indecies.push_back(0xffffffff);
+		FalseIndeciesCount++;
 		//tempProjPolygon.emplace_back(std::numeric_limits<float>::max());
 		RingList.emplace_back(tempPolygon);
 		RingProjList.emplace_back(tempProjPolygon);
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size() - FalseIndeciesCount;
 	for (std::vector<glm::vec3>& ring : RingList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), ring.begin(), ring.end());
@@ -691,6 +761,7 @@ void FeatureUtils::GetMultiPolygonLayerVertices(std::shared_ptr<LayerData> _Laye
 
 	std::vector<std::vector<glm::vec3>> RingList;
 	std::vector<std::vector<float>> RingProjList;
+	std::vector<unsigned int> indecies;
 	mpolygon->transform(_LayerData->coordTransform);
 	for (int i = 0; i < mpolygon->getNumGeometries(); i++)
 	{
@@ -714,16 +785,23 @@ void FeatureUtils::GetMultiPolygonLayerVertices(std::shared_ptr<LayerData> _Laye
 			tempProjPolygon.emplace_back(((float)((exteriorRing->getX(j) + 180) / 360) * 2) - 1);
 			tempProjPolygon.emplace_back(((float)((exteriorRing->getY(j) + 180) / 360) * 2) - 1);
 			tempProjPolygon.emplace_back(((float)((exteriorRing->getZ(j) + 180) / 360) * 2) - 1);
-			_LayerData->m_ProjIndecies.push_back(_LayerData->m_ProjIndeciesCount);
-			_LayerData->m_ProjIndeciesCount++;
+			indecies.push_back(i);
 		}
-		_LayerData->m_ProjIndecies.push_back(0xffff);
+		indecies.push_back(0xffffffff);
 		//tempProjPolygon.emplace_back(std::numeric_limits<float>::max());
 		RingList.emplace_back(tempPolygon);
 		RingProjList.emplace_back(tempProjPolygon);
 	}
 
 	std::lock_guard<std::mutex> lock(_LayerData->m_mutex);
+	for (auto index : indecies)
+	{
+		if (index != 0xffffffff)
+			_LayerData->m_ProjIndecies.emplace_back(index + _LayerData->m_ProjIndeciesCount);
+		else
+			_LayerData->m_ProjIndecies.emplace_back(index);
+	}
+	_LayerData->m_ProjIndeciesCount += indecies.size();
 	for (std::vector<glm::vec3>& ring : RingList)
 	{
 		_LayerData->m_vertices.insert(_LayerData->m_vertices.end(), ring.begin(), ring.end());
