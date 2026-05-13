@@ -6,6 +6,7 @@
 #include <memory>
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
+#include "imgui_internal.h"
 #include "Renderer/Renderer.h"
 #include "buffer.h"
 #include "texture.h"
@@ -50,7 +51,7 @@ public:
 	virtual void OnAttach();
 	virtual void OnDetach();
 
-	virtual void OnUpdate();
+	virtual void OnUpdate(bool& IsValid);
 	virtual void OnUIRender();
 
 	void* GetInfoStruct()
@@ -58,6 +59,7 @@ public:
 		return &info;
 	}
 	std::string p_Name = "Layer";
+	bool is_open = true;
 	size_t pID = 0;
 	ImVec4 p_clear_color = { 0.45f, 0.55f, 0.60f, 1.00f };
 	Application* app = nullptr;
@@ -102,7 +104,7 @@ public:
 
 	virtual ~MapLayer() = default;
 	virtual void OnUIRender() override;
-	virtual void OnUpdate() override;
+	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
 
@@ -151,7 +153,7 @@ public:
 	}
 
 	virtual void OnUIRender() override;
-	virtual void OnUpdate() override;
+	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
 
@@ -355,7 +357,7 @@ public:
 	}
 
 	virtual void OnUIRender() override;
-	virtual void OnUpdate() override;
+	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
 
@@ -441,7 +443,7 @@ public:
 
 	virtual ~SceneLayer() = default;
 	virtual void OnUIRender() override;
-	virtual void OnUpdate() override;
+	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
 
@@ -462,7 +464,7 @@ class MainLayer : public Layer
 public:
 	virtual ~MainLayer() = default;
 	virtual void OnUIRender() override;
-	virtual void OnUpdate() override;
+	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override {};
 	virtual void OnDetach() override {};
 
