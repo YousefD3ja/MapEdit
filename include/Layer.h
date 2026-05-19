@@ -74,7 +74,11 @@ public:
 	ImVec2 WindowPos;
 	ImVec2 WindowSize;
 	ImVec2 MouseDelta;
+	DataExtent m_Envelope;
 	Camera::Camera mapCamera;
+	std::string DatasetPath;
+	std::string currentPath;
+	std::vector<std::shared_ptr<DatasetData>> m_datasets;
 
 public:
 
@@ -108,6 +112,11 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
 
+
+	
+
+
+
 	void SetClearColorVar(const ImVec4& color) { p_clear_color = color; }
 	Info* GetInfoStruct()
 	{
@@ -115,6 +124,7 @@ public:
 		return &info;
 	}
 	std::string p_Name = "Map";
+	std::string tempName;
 	//ImVec4 p_clear_color = { 0.45f, 0.55f, 0.60f, 1.00f };
 	ImVec4 p_clear_color = { 0.00f, 0.00f, 0.00f, 1.00f };
 	Renderer renderer;
@@ -130,12 +140,7 @@ public:
 	// private variables
 	ImVec2 Coords;
 private:
-
-	std::vector<std::shared_ptr<DatasetData>> m_datasets;
-	DataExtent m_Envelope;
-	double m_Scale = 1.0f;
-	std::string DatasetPath;
-	std::string currentPath;
+	unsigned int ActiveLayerPid = -1;
 	//std::vector<std::shared_ptr<GDALDataset>> m_datasets;
 	//std::vector<std::shared_ptr<GDALDataset::Layers>> m_Layers; // Layers per Dataset
 	// functions
@@ -156,188 +161,6 @@ public:
 	virtual void OnUpdate(bool& IsValid) override;
 	virtual void OnAttach() override;
 	virtual void OnDetach() override {};
-
-	void LoadDataset(std::string DatasetPath, uint32_t OpenFlags)
-	{
-		GDALAllRegister();
-		for (auto& dataset : m_datasets)
-		{
-			if (dataset->Dataset->GetDescription() == DatasetPath) return;
-		}
-
-		GDALDataset* tempDataset = (GDALDataset*)GDALOpenEx(DatasetPath.c_str(), OpenFlags, NULL, NULL, NULL);
-		
-		if(tempDataset == nullptr)
-		{
-			std::cerr << "Failed to open dataset: " << DatasetPath << std::endl;
-			return;
-		}
-		m_datasets.emplace_back(std::make_shared<DatasetData>(DatasetData{ std::shared_ptr<GDALDataset>(tempDataset) }));
-	}
-
-	void UnloadDataset(std::shared_ptr<DatasetData> Dataset)
-	{
-		for (auto it = m_datasets.begin(); it != m_datasets.end();)
-		{
-			if (*it == Dataset) it = m_datasets.erase(it);
-			else ++it;
-		}
-	}
-
-	void InitGlobalExtent()
-	{
-		/*bool first = true;
-		for (auto& dataset : m_datasets)
-		{
-			if (first)
-			{
-				dataset->Dataset->GetExtent(&m_Envelope.m_Envelope);
-				first = false;
-			}
-			else {
-				OGREnvelope3D tempEnvelope;
-				dataset->Dataset->GetExtent(&tempEnvelope);
-				m_Envelope.m_Envelope.Merge(tempEnvelope);
-			}
-		}
-		m_Envelope.m_CenterX = (m_Envelope.m_Envelope.MinX + m_Envelope.m_Envelope.MaxX) / 2.0;
-		m_Envelope.m_CenterY = (m_Envelope.m_Envelope.MinY + m_Envelope.m_Envelope.MaxY) / 2.0;
-		m_Envelope.m_CenterZ = (m_Envelope.m_Envelope.MinZ + m_Envelope.m_Envelope.MaxZ) / 2.0;
-
-		double width = m_Envelope.m_Envelope.MaxX - m_Envelope.m_Envelope.MinX;
-		double height = m_Envelope.m_Envelope.MaxY - m_Envelope.m_Envelope.MinY;
-
-		double maxDim = std::max(width, height);
-		if (maxDim == 0) maxDim = 1.0;
-		m_Envelope.m_Scale = 2.0 / maxDim;*/
-	}
-
-	// Takes the GDALDataset discreption as input
-	void LoadDatasetLayers(std::string DatasetName)
-	{
-		for(auto& dataset : m_datasets)
-		{
-			if (dataset->Dataset->GetDescription() == DatasetName)
-			{
-				LoadLayers(dataset);
-				return;
-			}
-		}
-	}
-
-	// Takes the GDALDataset discreption as input 
-	// or the name of the dataset (aka the file name)
-	void LoadDatasetLayersEx(std::string DatasetName)
-	{
-		for (auto& dataset : m_datasets)
-		{
-			if (dataset->Dataset->GetDescription() == DatasetName || dataset->DatasetName == DatasetName)
-			{
-				LoadLayers(dataset);
-				return;
-			}
-		}
-	}
-
-	void LoadAllLayers()
-	{
-		for (auto& dataset : m_datasets)
-		{
-			LoadLayers(dataset);
-		}
-	}
-
-	void LoadLayers(std::shared_ptr<DatasetData> dataset)
-	{
-		dataset->Layers.clear();
-		GDALAllRegister();
-		for (int i = 0; i < dataset->Dataset->GetLayerCount(); i++)
-		{
-			OGRLayer* tempLayer = dataset->Dataset->GetLayer(i);
-			if(tempLayer == nullptr)
-			{
-				std::cerr << "Failed to get layer index: " << i << " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
-				continue;
-			}
-			dataset->Layers.emplace_back(std::make_shared<LayerData>(tempLayer, glm::vec4(1.0f), true));
-			auto& layerPtr = dataset->Layers.back();
-			if (layerPtr && layerPtr->m_Layer)
-			{
-				FeatureUtils::TransformToWGS84(layerPtr);
-				layerPtr->m_Layer->ResetReading();
-				for (int fi = 0; fi < layerPtr->m_Layer->GetFeatureCount(); ++fi)
-				{
-					OGRFeature* raw = layerPtr->m_Layer->GetFeature(fi); // caller owns this pointer
-					if (!raw) continue;
-
-					// Clone so we have our own copy we can keep stored safely
-					OGRFeature* clone = raw->Clone();
-					if (clone && clone->GetGeometryRef())
-					{
-						layerPtr->m_features.emplace_back(clone->GetGeometryRef()->getGeometryType(), clone);
-					}
-					else
-					{
-						// cleanup clone if invalid
-						if (clone) OGRFeature::DestroyFeature(clone);
-					}
-
-					// Destroy the temporary feature returned by GetFeature
-					OGRFeature::DestroyFeature(raw);
-				}
-			}
-		}
-		for(auto& layer : dataset->Layers)
-		{
-			std::cout << "Calling FeatureUtils::ExtractVertices for layer: "
-				<< (layer && layer->m_Layer ? layer->m_Layer->GetName() : "null")
-				<< std::endl;
-			FeatureUtils::ExtractVertices(layer, m_Envelope);
-			layer->m_VAO.Bind();
-			layer->m_VBO.SetBufferData(layer->m_ProjVertices.data(), layer->m_ProjVertices.size() * sizeof(float));
-			layer->m_VAO.LinkAttrib(layer->m_VBO, 0, 3, GL_FLOAT, sizeof(float) * 3, (void*)0);
-			layer->m_EBO.SetBufferData(layer->m_ProjIndecies.data(), layer->m_ProjIndecies.size() * sizeof(unsigned int));
-			layer->m_VAO.Unbind();
-			layer->m_VBO.Unbind();
-			layer->m_EBO.Unbind();
-			std::cout << "Loaded layer: " << layer->m_Layer->GetName()
-				<< " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
-			std::cout << "Loaded layer: " << layer->m_Layer->GetName() << " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
-		}
-	}
-
-	OGRLayer* GetLayer(std::string DatasetName, std::string LayerName)
-	{
-		for (auto& Dataset : m_datasets)
-		{
-			if (Dataset->Dataset->GetDescription() == DatasetName)
-			{
-				//std::cout << "Dataset found: " << DatasetName << std::endl;
-				for (auto& layerdata : Dataset->Layers)
-				{
-					if (layerdata->m_Layer->GetName() == LayerName)
-					{
-						//std::cout << "Layer found: " << LayerName << std::endl;
-						return layerdata->m_Layer;
-					}
-				}
-				std::cerr << "Layer not found in dataset: " << LayerName << std::endl;
-				return nullptr;
-			}
-		}
-		std::cerr << "Dataset not found: " << DatasetName << std::endl;
-		return nullptr;
-	}
-
-	DataExtent& GetGlobalExtent()
-	{
-		return m_Envelope;
-	}
-
-	std::vector<std::shared_ptr<DatasetData>>& getDatasetList()
-	{
-		return m_datasets;
-	}
 
 };
 

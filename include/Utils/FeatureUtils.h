@@ -11,6 +11,9 @@
 #include "glm/glm.hpp"
 #include <mutex>
 #include <buffer.h>
+// Forward declaration to avoid circular include with Layer.h
+class MapLayer;
+
 #include "Utils/Strings.h"
 #include "glm/gtc/matrix_transform.hpp"
 
@@ -117,6 +120,18 @@ class FeatureUtils
 {
 public:
 
+	// Dataset Management
+	static void LoadDataset(std::shared_ptr<MapLayer> map, uint32_t OpenFlags);
+	static void UnloadDataset(std::shared_ptr<MapLayer> map, std::string& Dataset);
+
+	static void LoadMapDatasets(std::shared_ptr<MapLayer> map);
+	static void LoadDatasetLayers(std::shared_ptr<MapLayer> map, std::string _Dataset);
+	static void LoadLayers(std::shared_ptr<MapLayer> map, std::shared_ptr<DatasetData> _Dataset);
+
+
+	static OGRLayer* GetLayerByName(std::shared_ptr<MapLayer> map, std::shared_ptr<DatasetData> dataset, const std::string& layerName);
+
+	// Layer Management
 	static void ProjectToOrth(std::shared_ptr<LayerData> _Layer);
 
 	static void TransformToWGS84(std::shared_ptr<LayerData>& _Layer);

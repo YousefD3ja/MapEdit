@@ -1,4 +1,5 @@
 #include "Utils/FeatureUtils.h"
+#include "Layer.h"
 
 void FeatureUtils::ProjectToOrth(std::shared_ptr<LayerData> _Layer)
 {
@@ -51,6 +52,155 @@ void FeatureUtils::TransformToWGS84(std::shared_ptr<LayerData>& _Layer)
 		_Layer->coordTransform = coordTransform;
 	}
 }
+// Implementation for LoadDataset and UnloadDataset can be added here
+
+void FeatureUtils::LoadDataset(std::shared_ptr<MapLayer> map, uint32_t OpenFlags)
+{
+	GDALAllRegister();
+	for (auto& dataset : map->m_datasets)
+	{
+		if (dataset->Dataset->GetDescription() == map->DatasetPath) return;
+	}
+
+	GDALDataset* tempDataset = (GDALDataset*)GDALOpenEx(map->DatasetPath.c_str(), OpenFlags, NULL, NULL, NULL);
+
+	if (tempDataset == nullptr)
+	{
+		std::cerr << "Failed to open dataset: " << map->DatasetPath << std::endl;
+		return;
+	}
+	map->m_datasets.emplace_back(std::make_shared<DatasetData>(DatasetData{ std::shared_ptr<GDALDataset>(tempDataset) }));
+}
+
+void FeatureUtils::UnloadDataset(std::shared_ptr<MapLayer> map, std::string& Dataset)
+{
+	for (auto it = map->m_datasets.begin(); it != map->m_datasets.end();)
+	{
+		if ((*it)->DatasetName == Dataset) it = map->m_datasets.erase(it);
+		else ++it;
+	}
+}
+
+void FeatureUtils::LoadDatasetLayers(std::shared_ptr<MapLayer> map, std::string _Dataset)
+{
+	for (auto& dataset : map->m_datasets)
+	{
+		if (dataset->DatasetName == _Dataset || dataset->Dataset->GetDescription() == _Dataset)
+		{
+			LoadLayers(map, dataset);
+			return;
+		}
+	}
+}
+
+void FeatureUtils::LoadMapDatasets(std::shared_ptr<MapLayer> map)
+{
+	for (auto& dataset : map->m_datasets)
+	{
+		LoadLayers(map, dataset);
+	}
+}
+
+void FeatureUtils::LoadLayers(std::shared_ptr<MapLayer> map, std::shared_ptr<DatasetData> dataset)
+{
+	dataset->Layers.clear();
+	GDALAllRegister();
+	for (int i = 0; i < dataset->Dataset->GetLayerCount(); i++)
+	{
+		OGRLayer* tempLayer = dataset->Dataset->GetLayer(i);
+		if (tempLayer == nullptr)
+		{
+			std::cerr << "Failed to get layer index: " << i << " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
+			continue;
+		}
+		dataset->Layers.emplace_back(std::make_shared<LayerData>(tempLayer, glm::vec4(1.0f), true));
+		auto& layerPtr = dataset->Layers.back();
+		if (layerPtr && layerPtr->m_Layer)
+		{
+			FeatureUtils::TransformToWGS84(layerPtr);
+			layerPtr->m_Layer->ResetReading();
+			for (int fi = 0; fi < layerPtr->m_Layer->GetFeatureCount(); ++fi)
+			{
+				OGRFeature* raw = layerPtr->m_Layer->GetFeature(fi); // caller owns this pointer
+				if (!raw) continue;
+
+				// Clone so we have our own copy we can keep stored safely
+				OGRFeature* clone = raw->Clone();
+				if (clone && clone->GetGeometryRef())
+				{
+					layerPtr->m_features.emplace_back(clone->GetGeometryRef()->getGeometryType(), clone);
+				}
+				else
+				{
+					// cleanup clone if invalid
+					if (clone) OGRFeature::DestroyFeature(clone);
+				}
+
+				// Destroy the temporary feature returned by GetFeature
+				OGRFeature::DestroyFeature(raw);
+			}
+		}
+	}
+	for (auto& layer : dataset->Layers)
+	{
+		std::cout << "Calling FeatureUtils::ExtractVertices for layer: "
+			<< (layer && layer->m_Layer ? layer->m_Layer->GetName() : "null")
+			<< std::endl;
+		FeatureUtils::ExtractVertices(layer, map->m_Envelope);
+		layer->m_VAO.Bind();
+		layer->m_VBO.SetBufferData(layer->m_ProjVertices.data(), layer->m_ProjVertices.size() * sizeof(float));
+		layer->m_VAO.LinkAttrib(layer->m_VBO, 0, 3, GL_FLOAT, sizeof(float) * 3, (void*)0);
+		layer->m_EBO.SetBufferData(layer->m_ProjIndecies.data(), layer->m_ProjIndecies.size() * sizeof(unsigned int));
+		layer->m_VAO.Unbind();
+		layer->m_VBO.Unbind();
+		layer->m_EBO.Unbind();
+		std::cout << "Loaded layer: " << layer->m_Layer->GetName()
+			<< " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
+		std::cout << "Loaded layer: " << layer->m_Layer->GetName() << " from dataset: " << dataset->Dataset->GetDescription() << std::endl;
+	}
+}
+
+OGRLayer* FeatureUtils::GetLayerByName(std::shared_ptr<MapLayer> map, std::shared_ptr<DatasetData> _Dataset, const std::string& layerName)
+{
+	for (auto& Dataset : map->m_datasets)
+	{
+		if (Dataset->Dataset->GetDescription() == _Dataset->DatasetName)
+		{
+			//std::cout << "Dataset found: " << DatasetName << std::endl;
+			for (auto& layerdata : Dataset->Layers)
+			{
+				if (layerdata->m_Layer->GetName() == layerName)
+				{
+					//std::cout << "Layer found: " << LayerName << std::endl;
+					return layerdata->m_Layer;
+				}
+			}
+			std::cerr << "Layer not found in dataset: " << layerName << std::endl;
+			return nullptr;
+		}
+	}
+	std::cerr << "Dataset not found: " << _Dataset->DatasetName << std::endl;
+	return nullptr;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Implementation for extracting line vertices
 
 void FeatureUtils::GetPointLayerVerticesEx(std::shared_ptr<LayerData> _LayerData, OGRwkbGeometryType geomType, FeatureData& _FeatureData, DataExtent& extent)
 {

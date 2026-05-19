@@ -139,11 +139,8 @@ void MapLayer::OnUIRender()
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
 		// Render datasets' active layers into the framebuffer
-		std::vector<std::shared_ptr<DatasetData>>& datasets = app->GetLayerByType<ContentLayer>()->getDatasetList();
 
-		DataExtent& globalExtent = app->GetLayerByType<ContentLayer>()->GetGlobalExtent();
-
-		for (auto& dataset : app->GetLayerByType<ContentLayer>()->getDatasetList())
+		for (auto& dataset : m_datasets)
 		{
 			for (auto& layer : dataset->Layers)
 			{
@@ -153,7 +150,7 @@ void MapLayer::OnUIRender()
 					if (ogrLayer != nullptr)
 					{
 						//std::cout << ogrLayer->GetGeomType() << std::endl;
-						renderer.RenderLayer(app, Scene, layer, globalExtent, layer->Color, ImVec2(viewportSize.x + CursorPos.x, viewportSize.y + CursorPos.y), mapCamera);
+						renderer.RenderLayer(app, Scene, layer, m_Envelope, layer->Color, ImVec2(viewportSize.x + CursorPos.x, viewportSize.y + CursorPos.y), mapCamera);
 					}
 				}
 			}
@@ -225,16 +222,6 @@ void MapLayer::OnUpdate(bool& IsValid)
 	coords.y = relativeMousePos.y;*/
 	coords.x = WGS84Coords.x;
 	coords.y = WGS84Coords.y;
-
-	std::shared_ptr<ContentLayer> CLayer = app->GetLayerByType<ContentLayer>();
-	if(CLayer->getDatasetList().empty())
-		return;
-	if(CLayer->getDatasetList().at(0)->Layers.empty())
-		return;
-	OGRLayer* temp = CLayer->GetLayer(CLayer->getDatasetList().at(0)->Dataset->GetDescription(), CLayer->getDatasetList().at(0)->Layers.at(0)->m_Layer->GetName());
-	if(temp == nullptr)
-		return;
-	//std::cout << "Layer Name: " << temp->GetName() << std::endl;
 }
 
 // Content Layer
@@ -243,75 +230,95 @@ void ContentLayer::OnUIRender()
 {
 	//app->test();
 	std::string windowIdentifier = p_Name + "##" + std::to_string(pID);
-	if (ImGui::Begin(windowIdentifier.c_str(), &is_open))                      // Create a window called "Hello, world!" and append into it.
+	if (ImGui::Begin(windowIdentifier.c_str(), &is_open))
 	{
-
-		ImGui::Text("X: %.1f, Y: %.1f", Coords.x, Coords.y);
-		ImGui::InputFloat("Zoom: ", &app->zoom, 10.0f, 1000.0f, "%.1f");
-		ImGui::InputText("Open File: ", &DatasetPath);
-		ImGui::SameLine();
-		if (ImGui::Button("Browse")) {
-			IGFD::FileDialogConfig config;
-			config.path = ".";
-			ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".(([a-z]))"/* ".shp,.gdb"*/, config);
-		}
-		// display
-		if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) {
-			if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
-				DatasetPath = ImGuiFileDialog::Instance()->GetFilePathName();
-				currentPath = ImGuiFileDialog::Instance()->GetCurrentPath();
-				// action
-			}
-
-			// close
-			ImGuiFileDialog::Instance()->Close();
-		}
-		if (ImGui::Button("Open vector Dataset"))
+		if(ImGui::CollapsingHeader("Contents"))
 		{
-			LoadDataset(DatasetPath, GDAL_OF_VECTOR);
-			InitGlobalExtent();
-			LoadDatasetLayersEx(DatasetPath);
-			//LoadAllLayers();
-		}
-		if (ImGui::Button("ReLoad Layers"))
-		{
-			InitGlobalExtent();
-			LoadAllLayers();
-		}
-
-		for (auto& dataset : m_datasets)
-		{
-			ImGui::Text(("Dataset Name: " + dataset->DatasetName).c_str());
-			ImGui::SameLine();
-			if (ImGui::Button(("UnLoad: " + dataset->DatasetName).c_str()))
+			for (std::shared_ptr<Layer> layer : app->GetLayerStack())
 			{
-				UnloadDataset(dataset);
-				break;
-			}
-			if (ImGui::Button((dataset->DatasetName + ": Load Layers").c_str()))
-			{
-				LoadDatasetLayers(dataset->Dataset->GetDescription());
-				break;
-			}
-			ImGui::NewLine();
-			ImGui::BeginGroup();
-			if (ImGui::BeginListBox(("##" + dataset->DatasetName + ": Layers").c_str()))
-			{
-				ImGui::NewLine();
-				if (dataset->Layers.empty())
+				ImGui::PushID(layer.get());
+				if (std::dynamic_pointer_cast<MapLayer>(layer))
 				{
-					ImGui::Text("Dataset in Empty: No layers loaded");
+					std::shared_ptr<MapLayer> mapLayer = std::dynamic_pointer_cast<MapLayer>(layer);
+					if (ImGui::CollapsingHeader(mapLayer->p_Name.c_str()))
+					{
+						ImGui::InputText("Rename", &mapLayer->tempName);
+						ImGui::SameLine();
+						if (ImGui::Button("Apply Name Change"))
+						{
+							mapLayer->p_Name = mapLayer->tempName;
+						}
+						ImGui::Text("X: %.1f, Y: %.1f", Coords.x, Coords.y);
+						ImGui::InputText("Open Dataset: ", &mapLayer->DatasetPath);
+						ImGui::SameLine();
+						if (ImGui::Button("Browse")) {
+							IGFD::FileDialogConfig config;
+							config.path = ".";
+							ActiveLayerPid = mapLayer->pID;
+							ImGuiFileDialog::Instance()->OpenDialog("ChooseFileDlgKey", "Choose File", ".(([a-z]))"/* ".shp,.gdb"*/, config);
+						}
+						//// display
+						//if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) {
+						//	if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
+						//		mapLayer->DatasetPath = ImGuiFileDialog::Instance()->GetFilePathName();
+						//		mapLayer->currentPath = ImGuiFileDialog::Instance()->GetCurrentPath();
+						//		// action
+						//	}
+
+						//	// close
+						//	ImGuiFileDialog::Instance()->Close();
+						//}
+						if (ImGui::Button("Open vector Dataset"))
+						{
+							FeatureUtils::LoadDataset(mapLayer, GDAL_OF_VECTOR);
+							//LoadDataset(mapLayer->DatasetPath, GDAL_OF_VECTOR);
+							FeatureUtils::LoadDatasetLayers(mapLayer, mapLayer->DatasetPath);
+							//LoadAllLayers();
+						}
+						if (ImGui::Button("ReLoad Layers"))
+						{
+							FeatureUtils::LoadMapDatasets(mapLayer);
+						}
+
+						for (auto& dataset : mapLayer->m_datasets)
+						{
+							if (ImGui::CollapsingHeader(("Dataset Name: " + dataset->DatasetName).c_str()))
+							{
+								if (ImGui::Button(("UnLoad: " + dataset->DatasetName).c_str()))
+								{
+									FeatureUtils::UnloadDataset(mapLayer, dataset->DatasetName);
+									break;
+								}
+								if (ImGui::Button((dataset->DatasetName + ": Load Layers").c_str()))
+								{
+									FeatureUtils::LoadDatasetLayers(mapLayer, dataset->Dataset->GetDescription());
+									break;
+								}
+								ImGui::NewLine();
+								ImGui::BeginGroup();
+								if (ImGui::BeginListBox(("##" + dataset->DatasetName + ": Layers").c_str()))
+								{
+									ImGui::NewLine();
+									if (dataset->Layers.empty())
+									{
+										ImGui::Text("Dataset in Empty: No layers loaded");
+									}
+									for (auto& layer : dataset->Layers)
+									{
+										ImGui::Text(layer->m_Layer->GetName());
+										ImGui::SameLine();
+										//ImGui::PushStyleColor
+										ImGui::ColorEdit4((std::string("##") + layer->m_Layer->GetName()).c_str(), (float*)&layer->Color, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoAlpha);
+									}
+									ImGui::EndListBox();
+								}
+								ImGui::EndGroup();
+							}
+						}
+					}
 				}
-				for (auto& layer : dataset->Layers)
-				{
-					ImGui::Text(layer->m_Layer->GetName());
-					ImGui::SameLine();
-					//ImGui::PushStyleColor
-					ImGui::ColorEdit4((std::string("##") + layer->m_Layer->GetName()).c_str(), (float*)&layer->Color, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoAlpha);
-				}
-				ImGui::EndListBox();
+				ImGui::PopID();
 			}
-			ImGui::EndGroup();
 		}
 	}
 
@@ -320,6 +327,34 @@ void ContentLayer::OnUIRender()
 
 void ContentLayer::OnUpdate(bool& IsValid)
 {
+
+	if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey")) {
+		if (ImGuiFileDialog::Instance()->IsOk()) { // action if OK
+			std::string FilePath = ImGuiFileDialog::Instance()->GetFilePathName();
+			std::string currentPath = ImGuiFileDialog::Instance()->GetCurrentPath();
+			// action
+
+			if (ActiveLayerPid >= 0 && ActiveLayerPid < app->GetLayerStack().size())
+			{
+				std::shared_ptr<MapLayer> mapLayer = app->GetLayerByPID<MapLayer>(ActiveLayerPid);
+				if (mapLayer)
+				{
+					mapLayer->DatasetPath = FilePath;
+					mapLayer->currentPath = currentPath;
+				}
+				else
+				{
+					std::cerr << "Failed to find MapLayer with ID: " << ActiveLayerPid << std::endl;
+				}
+				ActiveLayerPid = -1; // reset after use
+			}
+
+		}
+
+		// close
+		ImGuiFileDialog::Instance()->Close();
+	}
+
 	if (is_open == false)
 	{
 		app->RemoveLayer(this->pID);
