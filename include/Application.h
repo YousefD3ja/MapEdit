@@ -5,6 +5,7 @@
 #include <vector>
 #include <memory>
 #include <iostream>
+#include <format>
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -221,6 +222,22 @@ public:
 			std::cout << "Layer Name: " << layer->info.Name << std::endl;
 		}
 	}
+
+	template<typename T>
+	std::shared_ptr<T> GetLayerByPID(unsigned int _id)
+	{
+		static_assert(std::is_base_of<Layer, T>::value, "T is not derived from Layer");
+		for (auto& _layer : m_LayerStack)
+		{
+			if (_layer->pID == _id)
+			{
+				assert(std::dynamic_pointer_cast<T>(_layer) != nullptr, "The Layer with id:" + _id + ", is not of type T.");
+				return std::dynamic_pointer_cast<T>(_layer);
+			}
+		}
+	}
+
+	std::vector<std::shared_ptr<Layer>>& GetLayerStack() { return m_LayerStack; }
 
 	/*void PushLayer(const std::shared_ptr<Layer> layer)
 	{

@@ -159,23 +159,6 @@ int main(int, char**)
 
     app.loadShader("res/default.shader");
 
-	//app.MakeLayer<SceneLayer>("Scene");
-	//int sceneID = app.MakeLayer<SceneLayer>("Scene");
-	/*auto scenelayer = std::make_shared<SceneLayer>("Scene");
-	app.PushLayer(scenelayer);*/
-	//auto Scenelayer = app.GetLayerByName<SceneLayer>("Scene");
-	//auto Scenelayer2 = app.GetLayerByID<SceneLayer>(sceneID);
-	//Scenelayer = app.GetLayerByType<SceneLayer>();
-    //if (Scenelayer == nullptr) return 1;
-    //if (Scenelayer2 == nullptr) return 1;
-
-	//app.PushLayer(scenelayer);
-
-	//SceneLayer::Info* SceneInfo = (SceneLayer::Info*)app.GetLayerInfoByName("Scene");
-
-	//auto Scenelayer = app.GetLayerByName("Scene");
-	//auto Scenelayer = app.GetLayerByName<SceneLayer>("Scene");
-	//SceneLayer::Info* ScenelayerS = app.GetLayerInfoByName<SceneLayer::Info>("Scene");
 
     GDALDatasetUniquePtr poDataset;
     GDALAllRegister();
@@ -184,12 +167,6 @@ int main(int, char**)
 	//app.MakeLayer<InfoLayer>("Info");
 	app.MakeLayer<ContentLayer>("Contents");
 	app.MakeLayer<MapLayer>("Map");
-    /*FBO Scene;
-	Scene.CheckStatus();
-    Scene.Bind();
-	Scene.SetTextureAttatchment(GL_RGBA, GL_RGBA, 512, 512, GL_UNSIGNED_BYTE);
-	Scene.CheckStatus();
-    Scene.Unbind();*/
 
 	//SceneLayer::Info ScenelayerI;
 
@@ -249,60 +226,6 @@ int main(int, char**)
 
 
         app.Update();
-
-        // 2. Show a simple window that we create ourselves. We use a Begin/End pair to create a named window.
-        {
-            static float f = 0.0f;
-            static int counter = 0;
-
-            ImGui::Begin("Hello, world!", 0, ImGuiWindowFlags_MenuBar);                          // Create a window called "Hello, world!" and append into it.
-
-            ImGui::Text("This is some useful text.");               // Display some text (you can use a format strings too)
-            ImGui::Checkbox("Demo Window", &show_demo_window);      // Edit bools storing our window open/close state
-            ImGui::Checkbox("Another Window", &show_another_window);
-             
-            ImGui::SliderFloat("float", &f, 0.0f, 1.0f);            // Edit 1 float using a slider from 0.0f to 1.0f
-            //ImGui::ColorEdit3("clear color", (float*)&Scenelayer->info.Color); // Edit 3 floats representing a color
-
-            if (ImGui::Button("Button"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
-                counter++;
-            ImGui::SameLine();
-            ImGui::Text("counter = %d", counter);
-
-            ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-            ImGui::End();
-
-			//app.SetLayerInfoByName<SceneLayer, SceneLayer::Info>("Scene", ScenelayerI);
-        }
-
-        /*{
-			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-            ImGui::Begin("scene Window");
-            ImVec2 viewportSize = ImGui::GetContentRegionAvail();
-            Scene.Bind();
-            Scene.SetTextureAttatchment(GL_TEXTURE_2D, GL_RGBA, viewportSize.x, viewportSize.y, GL_UNSIGNED_BYTE);
-			Scene.SetViewport(viewportSize.x, viewportSize.y);
-            Scene.texture.Bind();
-            glEnable(GL_DEPTH_TEST);
-            glEnable(GL_SCISSOR_TEST);
-            glClearColor((float)clear_color.x, (float)clear_color.y, (float)clear_color.z, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-            Scene.texture.Unbind();
-            Scene.Unbind();
-            ImGui::Image((ImTextureID)(intptr_t)Scene.texture.handle, viewportSize, ImVec2(0, 1), ImVec2(1, 0));
-            ImGui::End();
-			ImGui::PopStyleVar();
-        }*/
-
-        // 3. Show another simple window.
-        if (show_another_window)
-        {
-            ImGui::Begin("Another Window", &show_another_window);   // Pass a pointer to our bool variable (the window will have a closing button that will clear the bool when clicked)
-            ImGui::Text("Hello from another window!");
-            if (ImGui::Button("Close Me"))
-                show_another_window = false;
-            ImGui::End();
-        }
 
         // Rendering
         ImGui::Render();
