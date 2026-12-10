@@ -1,3 +1,5 @@
 MapEdit/
 x64/
+.vs/
+.github/
 imgui.ini
